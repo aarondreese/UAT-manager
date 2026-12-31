@@ -1,0 +1,21 @@
+{
+  "name": "uat-manager",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "database",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "db:migrate": "npm run migrate -w database",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test -w server",
+    "start": "npm run start -w server"
+  }
+}

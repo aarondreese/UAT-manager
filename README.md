@@ -1,0 +1,38 @@
+# UAT Manager
+
+A browser-based tool for managing user acceptance testing. Each client runs their own self-contained install.
+
+Built with React and Vite, a Node and TypeScript API, and PostgreSQL.
+
+## Layout
+
+- `database/` holds the SQL and the script that applies it. The application never changes the schema.
+- `server/` is the API.
+- `web/` is the React app.
+
+## Set up
+
+You need Node 22.12 or later and PostgreSQL.
+
+1. Copy `.env.example` to `.env` and set your PostgreSQL login.
+2. Create the database: `psql -h localhost -U postgres -d postgres -f database/create-database.sql`
+3. Run `npm install`, then `npm run db:migrate`.
+
+Database changes go in `database/migrations` as numbered `.sql` files. Run `npm run db:migrate` to apply them.
+
+## Develop
+
+Run `npm run dev:server` and `npm run dev:web`, then open http://localhost:5173.
+
+## Run a built copy
+
+Run `npm run build` and `npm start`, then open http://localhost:3000.
+
+There are no logins yet. The server only listens on this machine unless you set `HOST`.
+
+## Plan
+
+1. Project setup
+2. Logins and roles, projects, test cases and suites
+3. Test runs, pass, fail or blocked results, screenshots and defects
+4. Dashboard and sign-off report

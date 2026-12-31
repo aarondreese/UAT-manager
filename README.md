@@ -14,8 +14,8 @@ Built with React and Vite, a Node and TypeScript API, and PostgreSQL.
 
 You need Node 22.12 or later and PostgreSQL.
 
-1. Copy `.env.example` to `.env` and set your PostgreSQL login.
-2. Create the database: `psql -h localhost -U postgres -d postgres -f database/create-database.sql`
+1. Copy `.env.example` to `.env` and set the password for `uat_app`. Change `PORT` if 3000 is taken.
+2. Set the same password in `database/create-database.sql` without committing it, then run `psql -h localhost -U postgres -d postgres -f database/create-database.sql`.
 3. Run `npm install`, then `npm run db:migrate`.
 
 Database changes go in `database/migrations` as numbered `.sql` files. Run `npm run db:migrate` to apply them.

@@ -4,6 +4,8 @@ import { ErrorMessage } from './components';
 import { Container } from './pages/Container';
 import { List } from './pages/List';
 import { Plan } from './pages/Plan';
+import { RunPlan } from './pages/RunPlan';
+import { Run, Runs } from './pages/Runs';
 import { SignIn } from './pages/SignIn';
 import { Users } from './pages/Users';
 
@@ -17,7 +19,7 @@ function useRoute() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
-  const [, page = 'programmes', id] = hash.split('/');
+  const [, page = 'runs', id] = hash.split('/');
   return { page, id: id ? Number(id) : undefined };
 }
 
@@ -42,11 +44,13 @@ export function App() {
   const { user } = session;
   if (!user) return <SignIn setup={session.needsSetup} onDone={refresh} />;
 
-  const section: Section = page in sections ? (page as Section) : 'programmes';
+  const section = page in sections ? (page as Section) : undefined;
   const key = `${section}/${id ?? ''}`;
 
   let content;
   if (page === 'users') content = <Users me={user} />;
+  else if (page === 'run-plans' && id) content = <RunPlan key={id} id={id} />;
+  else if (!section) content = id ? <Run key={id} id={id} /> : <Runs />;
   else if (!id) content = <List key={key} section={section} title={sections[section]} />;
   else if (section === 'plans') content = <Plan key={key} id={id} />;
   else content = <Container key={key} kind={section} id={id} />;
@@ -56,6 +60,9 @@ export function App() {
       <header>
         <strong>UAT Manager</strong>
         <nav>
+          <a href="#/runs" aria-current={page === 'runs' || page === 'run-plans' ? 'page' : undefined}>
+            Test runs
+          </a>
           {Object.entries(sections).map(([path, label]) => (
             <a key={path} href={`#/${path}`} aria-current={page === path ? 'page' : undefined}>
               {label}

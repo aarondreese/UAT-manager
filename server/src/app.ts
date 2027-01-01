@@ -7,8 +7,10 @@ import type pg from 'pg';
 import { currentUser } from './auth.js';
 import { HttpError } from './db.js';
 import { accountRoutes } from './routes/accounts.js';
+import { executionRoutes } from './routes/execution.js';
 import { planRoutes } from './routes/plans.js';
 import { programmeRoutes } from './routes/programmes.js';
+import { runRoutes } from './routes/runs.js';
 import { suiteRoutes } from './routes/suites.js';
 
 const webRoot = fileURLToPath(new URL('../../web/dist', import.meta.url));
@@ -60,6 +62,8 @@ export function buildApp(db: pg.Pool) {
     planRoutes(routes, db);
     suiteRoutes(routes, db);
     programmeRoutes(routes, db);
+    runRoutes(routes, db);
+    executionRoutes(routes, db);
   });
 
   // Once the web app has been built, the API also serves it.

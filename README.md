@@ -38,5 +38,6 @@ The first visit asks you to create an account. Every signed-in user can do every
 
 1. Project setup
 2. Logins and roles, projects, test cases and suites
-3. Test runs, pass, fail or blocked results, screenshots and defects
-4. Dashboard and sign-off report
+3. Test runs, results, screenshots, reset, sign-off and abandon
+4. Triage and retest
+5. Dashboard and sign-off report

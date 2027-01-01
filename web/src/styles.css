@@ -25,3 +25,12 @@ textarea { min-height: 4rem; resize: vertical; }
 .prose { white-space: pre-wrap; }
 .error { color: light-dark(#b00020, #ff8a8a); }
 .danger { color: light-dark(#b00020, #ff8a8a); }
+h3 { font-size: 0.95rem; margin: 0.75rem 0 0.25rem; }
+.prose { margin-top: 0; }
+.check { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.row input { min-width: 0; flex: 1; }
+.tag.signed_off { color: light-dark(#1b6e34, #7fd79a); }
+.tag.abandoned { color: light-dark(#b00020, #ff8a8a); }
+.shots { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.shots figure { margin: 0; }
+.shots img { max-width: 12rem; max-height: 9rem; border: 1px solid var(--line); }

@@ -28,7 +28,11 @@ Run `npm run dev:server` and `npm run dev:web`, then open http://localhost:5173.
 
 Run `npm run build` and `npm start`, then open http://localhost:3000.
 
-There are no logins yet. The server only listens on this machine unless you set `HOST`.
+The first visit asks you to create an administrator account. The server only listens on this machine unless you set `HOST`.
+
+## Test
+
+`npm test` runs the tests. The API tests are skipped unless `UAT_TEST_DATABASE` names a spare PostgreSQL database. **They wipe it.**
 
 ## Plan
 

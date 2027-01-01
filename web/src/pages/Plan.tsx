@@ -46,7 +46,7 @@ function TestFields({ test }: { test?: Test }) {
   );
 }
 
-export function Plan({ id, canEdit }: { id: number; canEdit: boolean }) {
+export function Plan({ id }: { id: number }) {
   const { data, error, run } = useResource<PlanData>(`/plans/${id}`);
   if (!data) return <ErrorMessage text={error} />;
   const ids = data.tests.map((t) => t.id);
@@ -57,7 +57,6 @@ export function Plan({ id, canEdit }: { id: number; canEdit: boolean }) {
       <Details
         name={data.name}
         description={data.description}
-        canEdit={canEdit}
         onSave={(values) => run(() => api(`/plans/${id}`, 'PATCH', values))}
         onDelete={() => run(() => api(`/plans/${id}`, 'DELETE').then(() => (location.hash = '#/plans')))}
       />
@@ -68,51 +67,40 @@ export function Plan({ id, canEdit }: { id: number; canEdit: boolean }) {
           <summary>
             <strong>{test.identifier}</strong> {test.title}
           </summary>
-          {canEdit ? (
-            <form
-              onSubmit={(e) => {
-                const values = formValues(e);
-                run(() => api(`/tests/${test.id}`, 'PUT', values));
-              }}
-            >
-              <TestFields test={test} />
-              <div className="row">
-                <button type="submit">Save test</button>
-                <MoveButtons ids={ids} index={index} onMove={(next) => run(() => api(`/plans/${id}/order`, 'PUT', { ids: next }))} />
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => confirm(`Delete ${test.identifier}?`) && run(() => api(`/tests/${test.id}`, 'DELETE'))}
-                >
-                  Delete
-                </button>
-              </div>
-            </form>
-          ) : (
-            fields.map(([key, label]) => (
-              <div key={key}>
-                <h3>{label}</h3>
-                <p className="prose">{test[key] || '—'}</p>
-              </div>
-            ))
-          )}
-        </details>
-      ))}
-      {canEdit && (
-        <details className="card">
-          <summary>Add a test</summary>
           <form
-            onSubmit={async (e) => {
-              const form = e.currentTarget;
+            onSubmit={(e) => {
               const values = formValues(e);
-              if (await run(() => api(`/plans/${id}/tests`, 'POST', values))) form.reset();
+              run(() => api(`/tests/${test.id}`, 'PUT', values));
             }}
           >
-            <TestFields />
-            <button type="submit">Add test</button>
+            <TestFields test={test} />
+            <div className="row">
+              <button type="submit">Save test</button>
+              <MoveButtons ids={ids} index={index} onMove={(next) => run(() => api(`/plans/${id}/order`, 'PUT', { ids: next }))} />
+              <button
+                type="button"
+                className="danger"
+                onClick={() => confirm(`Delete ${test.identifier}?`) && run(() => api(`/tests/${test.id}`, 'DELETE'))}
+              >
+                Delete
+              </button>
+            </div>
           </form>
         </details>
-      )}
+      ))}
+      <details className="card">
+        <summary>Add a test</summary>
+        <form
+          onSubmit={async (e) => {
+            const form = e.currentTarget;
+            const values = formValues(e);
+            if (await run(() => api(`/plans/${id}/tests`, 'POST', values))) form.reset();
+          }}
+        >
+          <TestFields />
+          <button type="submit">Add test</button>
+        </form>
+      </details>
     </>
   );
 }

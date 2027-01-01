@@ -42,15 +42,14 @@ export function App() {
   const { user } = session;
   if (!user) return <SignIn setup={session.needsSetup} onDone={refresh} />;
 
-  const canEdit = user.role !== 'tester';
   const section: Section = page in sections ? (page as Section) : 'programmes';
   const key = `${section}/${id ?? ''}`;
 
   let content;
-  if (page === 'users' && user.role === 'admin') content = <Users me={user} />;
-  else if (!id) content = <List key={key} section={section} title={sections[section]} canEdit={canEdit} />;
-  else if (section === 'plans') content = <Plan key={key} id={id} canEdit={canEdit} />;
-  else content = <Container key={key} kind={section} id={id} canEdit={canEdit} />;
+  if (page === 'users') content = <Users me={user} />;
+  else if (!id) content = <List key={key} section={section} title={sections[section]} />;
+  else if (section === 'plans') content = <Plan key={key} id={id} />;
+  else content = <Container key={key} kind={section} id={id} />;
 
   return (
     <>
@@ -62,7 +61,7 @@ export function App() {
               {label}
             </a>
           ))}
-          {user.role === 'admin' && <a href="#/users">Users</a>}
+          <a href="#/users">Users</a>
         </nav>
         <span className="muted">{user.displayName}</span>
         <button type="button" onClick={() => api('/logout', 'POST').then(refresh).catch((e: Error) => setError(e.message))}>

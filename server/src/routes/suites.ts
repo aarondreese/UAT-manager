@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { signedIn } from '../auth.js';
 import { found, HttpError, transaction } from '../db.js';
 import { idParams, object, text } from '../schemas.js';
-import { namedResource, orderRoute, read, write } from './common.js';
+import { namedResource, orderRoute } from './common.js';
 import { testColumns } from './plans.js';
 
 export interface SuiteSnapshot {
@@ -40,7 +41,7 @@ export function suiteRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.get<{ Params: { id: number } }>(
     '/api/suites/:id',
-    { preHandler: read, schema: { params: idParams } },
+    { preHandler: signedIn, schema: { params: idParams } },
     async (request) => {
       const { id } = request.params;
       const suite = await db.query('SELECT id, name, description FROM suites WHERE id = $1', [id]);
@@ -66,7 +67,7 @@ export function suiteRoutes(app: FastifyInstance, db: pg.Pool) {
   app.post<{ Params: { id: number }; Body: { type: 'plan' | 'suite'; refId: number } }>(
     '/api/suites/:id/items',
     {
-      preHandler: write,
+      preHandler: signedIn,
       schema: {
         params: idParams,
         body: object({ type: { type: 'string', enum: ['plan', 'suite'] }, refId: idParams.properties.id }, ['type', 'refId']),
@@ -104,7 +105,7 @@ export function suiteRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.delete<{ Params: { id: number } }>(
     '/api/suite-items/:id',
-    { preHandler: write, schema: { params: idParams } },
+    { preHandler: signedIn, schema: { params: idParams } },
     async (request) => {
       const { rows } = await db.query('DELETE FROM suite_items WHERE id = $1 RETURNING id', [request.params.id]);
       return found(rows[0]);
@@ -113,7 +114,7 @@ export function suiteRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.post<{ Params: { id: number }; Body: { note?: string } }>(
     '/api/suites/:id/versions',
-    { preHandler: write, schema: { params: idParams, body: object({ note: text }) } },
+    { preHandler: signedIn, schema: { params: idParams, body: object({ note: text }) } },
     async (request) => {
       const { id } = request.params;
       const client = await db.connect();
@@ -141,7 +142,7 @@ export function suiteRoutes(app: FastifyInstance, db: pg.Pool) {
   app.get<{ Params: { id: number; version: number } }>(
     '/api/suites/:id/versions/:version',
     {
-      preHandler: read,
+      preHandler: signedIn,
       schema: { params: object({ id: idParams.properties.id, version: idParams.properties.id }, ['id', 'version']) },
     },
     async (request) => {

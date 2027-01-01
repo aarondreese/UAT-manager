@@ -42,18 +42,16 @@ describe.skipIf(!database)('API', () => {
     expect(first.status).toBe(200);
     cookie = signIn(first);
     expect((await call('POST', '/setup', { ...admin, username: 'other' })).status).toBe(409);
-    expect((await call('GET', '/session')).body.user.role).toBe('admin');
+    expect((await call('GET', '/session')).body.user.username).toBe('admin');
     expect((await call('POST', '/login', { username: 'ADMIN', password: 'wrong' }, '')).status).toBe(401);
   });
 
-  it('stops testers editing', async () => {
-    const tester = { username: 'tess', displayName: 'Tess', password: 'a long password', role: 'tester' };
-    expect((await call('POST', '/users', tester)).status).toBe(200);
-    const login = await call('POST', '/login', { username: 'tess', password: tester.password }, '');
-    const as = signIn(login);
-    expect((await call('GET', '/plans', undefined, as)).status).toBe(200);
-    expect((await call('POST', '/plans', { name: 'No' }, as)).status).toBe(403);
-    expect((await call('GET', '/users', undefined, as)).status).toBe(403);
+  it('lets any signed-in user do anything', async () => {
+    const user = { username: 'tess', displayName: 'Tess', password: 'a long password' };
+    expect((await call('POST', '/users', user)).status).toBe(200);
+    const as = signIn(await call('POST', '/login', { username: 'tess', password: user.password }, ''));
+    expect((await call('POST', '/plans', { name: 'By Tess' }, as)).status).toBe(200);
+    expect((await call('GET', '/users', undefined, as)).status).toBe(200);
   });
 
   it('refuses changes from another origin', async () => {

@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { signedIn } from '../auth.js';
 import { found } from '../db.js';
 import { idParams, name, object, text } from '../schemas.js';
-import { namedResource, orderRoute, read, write } from './common.js';
+import { namedResource, orderRoute } from './common.js';
 
 export const testColumns = `id, identifier, title, setup_criteria AS "setupCriteria", instructions,
   pass_criteria AS "passCriteria", fail_criteria AS "failCriteria"`;
@@ -42,7 +43,7 @@ export function planRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.get<{ Params: { id: number } }>(
     '/api/plans/:id',
-    { preHandler: read, schema: { params: idParams } },
+    { preHandler: signedIn, schema: { params: idParams } },
     async (request) => {
       const plan = await db.query('SELECT id, name, description FROM test_plans WHERE id = $1', [request.params.id]);
       const tests = await db.query(`SELECT ${testColumns} FROM tests WHERE plan_id = $1 ORDER BY position, id`, [
@@ -54,7 +55,7 @@ export function planRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.post<{ Params: { id: number }; Body: Test }>(
     '/api/plans/:id/tests',
-    { preHandler: write, schema: { params: idParams, body: testBody } },
+    { preHandler: signedIn, schema: { params: idParams, body: testBody } },
     async (request) => {
       // A blank identifier gets the next free number, such as T-0007.
       let identifier = request.body.identifier?.trim();
@@ -79,7 +80,7 @@ export function planRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.put<{ Params: { id: number }; Body: Test }>(
     '/api/tests/:id',
-    { preHandler: write, schema: { params: idParams, body: testBody } },
+    { preHandler: signedIn, schema: { params: idParams, body: testBody } },
     async (request) => {
       const { rows } = await db.query(
         `UPDATE tests SET identifier = coalesce(nullif($2, ''), identifier), title = $3, setup_criteria = $4,
@@ -93,7 +94,7 @@ export function planRoutes(app: FastifyInstance, db: pg.Pool) {
 
   app.delete<{ Params: { id: number } }>(
     '/api/tests/:id',
-    { preHandler: write, schema: { params: idParams } },
+    { preHandler: signedIn, schema: { params: idParams } },
     async (request) => {
       const { rows } = await db.query('DELETE FROM tests WHERE id = $1 RETURNING id', [request.params.id]);
       return found(rows[0]);

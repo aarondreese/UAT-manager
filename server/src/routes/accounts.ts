@@ -1,12 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { allow, endSession, hashPassword, startSession, verifyPassword, type Role } from '../auth.js';
+import { endSession, hashPassword, signedIn, startSession, verifyPassword } from '../auth.js';
 import { found, HttpError, transaction } from '../db.js';
 import { idParams, name, object } from '../schemas.js';
 
 const username = { type: 'string', minLength: 1, maxLength: 100, pattern: '^\\S+$' };
 const password = { type: 'string', minLength: 10, maxLength: 200 };
-const role = { type: 'string', enum: ['admin', 'author', 'tester'] };
 
 const MAX_FAILURES = 10;
 const LOCK_MS = 15 * 60 * 1000;
@@ -15,7 +14,6 @@ interface NewUser {
   username: string;
   displayName: string;
   password: string;
-  role: Role;
 }
 
 export function accountRoutes(app: FastifyInstance, db: pg.Pool) {
@@ -26,8 +24,8 @@ export function accountRoutes(app: FastifyInstance, db: pg.Pool) {
     return { user: request.user, needsSetup: !rows[0].any };
   });
 
-  // Creates the first administrator. Refused once any user exists.
-  app.post<{ Body: Omit<NewUser, 'role'> }>(
+  // Creates the first account. Refused once any user exists.
+  app.post<{ Body: NewUser }>(
     '/api/setup',
     { schema: { body: object({ username, displayName: name, password }, ['username', 'displayName', 'password']) } },
     async (request, reply) => {
@@ -37,7 +35,7 @@ export function accountRoutes(app: FastifyInstance, db: pg.Pool) {
         const existing = await client.query('SELECT 1 FROM users LIMIT 1');
         if (existing.rowCount) throw new HttpError(409, 'Setup has already been done');
         const { rows } = await client.query<{ id: number }>(
-          `INSERT INTO users (username, display_name, password_hash, role) VALUES ($1, $2, $3, 'admin') RETURNING id`,
+          `INSERT INTO users (username, display_name, password_hash) VALUES ($1, $2, $3) RETURNING id`,
           [request.body.username, request.body.displayName, hash],
         );
         return rows[0].id;
@@ -77,11 +75,9 @@ export function accountRoutes(app: FastifyInstance, db: pg.Pool) {
     return { ok: true };
   });
 
-  const admin = allow('admin');
-
-  app.get('/api/users', { preHandler: admin }, async () => {
+  app.get('/api/users', { preHandler: signedIn }, async () => {
     const { rows } = await db.query(
-      `SELECT id, username, display_name AS "displayName", role, active FROM users ORDER BY lower(username)`,
+      `SELECT id, username, display_name AS "displayName", active FROM users ORDER BY lower(username)`,
     );
     return rows;
   });
@@ -89,35 +85,34 @@ export function accountRoutes(app: FastifyInstance, db: pg.Pool) {
   app.post<{ Body: NewUser }>(
     '/api/users',
     {
-      preHandler: admin,
-      schema: { body: object({ username, displayName: name, password, role }, ['username', 'displayName', 'password', 'role']) },
+      preHandler: signedIn,
+      schema: { body: object({ username, displayName: name, password }, ['username', 'displayName', 'password']) },
     },
     async (request) => {
       const { body } = request;
       const { rows } = await db.query(
-        `INSERT INTO users (username, display_name, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id`,
-        [body.username, body.displayName, await hashPassword(body.password), body.role],
+        `INSERT INTO users (username, display_name, password_hash) VALUES ($1, $2, $3) RETURNING id`,
+        [body.username, body.displayName, await hashPassword(body.password)],
       );
       return rows[0];
     },
   );
 
-  app.patch<{ Params: { id: number }; Body: { role?: Role; active?: boolean; password?: string } }>(
+  app.patch<{ Params: { id: number }; Body: { active?: boolean; password?: string } }>(
     '/api/users/:id',
-    { preHandler: admin, schema: { params: idParams, body: object({ role, active: { type: 'boolean' }, password }) } },
+    { preHandler: signedIn, schema: { params: idParams, body: object({ active: { type: 'boolean' }, password }) } },
     async (request) => {
       const { id } = request.params;
-      const { role: newRole, active, password: newPassword } = request.body;
-      // Stops an administrator locking everyone out.
-      if (id === request.user!.id && (active === false || (newRole && newRole !== 'admin'))) {
-        throw new HttpError(409, 'You cannot remove your own administrator access');
+      const { active, password: newPassword } = request.body;
+      // Stops the last user locking everyone out.
+      if (id === request.user!.id && active === false) {
+        throw new HttpError(409, 'You cannot disable your own account');
       }
       const hash = newPassword ? await hashPassword(newPassword) : null;
       const { rows } = await db.query(
-        `UPDATE users SET role = coalesce($2, role), active = coalesce($3, active),
-                password_hash = coalesce($4, password_hash)
+        `UPDATE users SET active = coalesce($2, active), password_hash = coalesce($3, password_hash)
           WHERE id = $1 RETURNING id`,
-        [id, newRole ?? null, active ?? null, hash],
+        [id, active ?? null, hash],
       );
       found(rows[0]);
       if (hash || active === false) await db.query('DELETE FROM sessions WHERE user_id = $1', [id]);

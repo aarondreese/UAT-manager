@@ -17,18 +17,9 @@ export const formValues = (event: FormEvent<HTMLFormElement>) => {
 export function Details(props: {
   name: string;
   description: string;
-  canEdit: boolean;
   onSave: (values: Record<string, string>) => void;
   onDelete: () => void;
 }) {
-  if (!props.canEdit) {
-    return (
-      <>
-        <h1>{props.name}</h1>
-        <p className="prose">{props.description}</p>
-      </>
-    );
-  }
   return (
     <form className="card" onSubmit={(e) => props.onSave(formValues(e))}>
       <label>

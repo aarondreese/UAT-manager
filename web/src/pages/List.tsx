@@ -8,7 +8,7 @@ interface Named {
   description: string;
 }
 
-export function List({ section, title, canEdit }: { section: string; title: string; canEdit: boolean }) {
+export function List({ section, title }: { section: string; title: string }) {
   const { data, error, run } = useResource<Named[]>(`/${section}`);
   return (
     <>
@@ -23,19 +23,17 @@ export function List({ section, title, canEdit }: { section: string; title: stri
         ))}
       </ul>
       {data?.length === 0 && <p className="muted">Nothing here yet.</p>}
-      {canEdit && (
-        <form
-          className="row"
-          onSubmit={async (e) => {
-            const form = e.currentTarget;
-            const values = formValues(e);
-            if (await run(() => api(`/${section}`, 'POST', values))) form.reset();
-          }}
-        >
-          <input name="name" aria-label="Name" placeholder="Name" required maxLength={200} />
-          <button type="submit">Create</button>
-        </form>
-      )}
+      <form
+        className="row"
+        onSubmit={async (e) => {
+          const form = e.currentTarget;
+          const values = formValues(e);
+          if (await run(() => api(`/${section}`, 'POST', values))) form.reset();
+        }}
+      >
+        <input name="name" aria-label="Name" placeholder="Name" required maxLength={200} />
+        <button type="submit">Create</button>
+      </form>
     </>
   );
 }

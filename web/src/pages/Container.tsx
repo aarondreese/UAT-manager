@@ -83,7 +83,7 @@ function VersionRow({ suiteId, version }: { suiteId: number; version: Version })
 }
 
 /** A suite holds plans and suites. A programme holds suites. */
-export function Container({ kind, id, canEdit }: { kind: 'suites' | 'programmes'; id: number; canEdit: boolean }) {
+export function Container({ kind, id }: { kind: 'suites' | 'programmes'; id: number }) {
   const { data, error, run } = useResource<ContainerData>(`/${kind}/${id}`);
   const [suites, setSuites] = useState<Option[]>([]);
   const [plans, setPlans] = useState<Option[]>([]);
@@ -108,7 +108,6 @@ export function Container({ kind, id, canEdit }: { kind: 'suites' | 'programmes'
       <Details
         name={data.name}
         description={data.description}
-        canEdit={canEdit}
         onSave={(values) => run(() => api(`/${kind}/${id}`, 'PATCH', values))}
         onDelete={() => run(() => api(`/${kind}/${id}`, 'DELETE').then(() => (location.hash = `#/${kind}`)))}
       />
@@ -119,40 +118,32 @@ export function Container({ kind, id, canEdit }: { kind: 'suites' | 'programmes'
           <li key={item.id}>
             <span className="tag">{item.type}</span>
             <a href={`#/${item.type}s/${item.refId}`}>{item.name}</a>
-            {canEdit && (
-              <span className="row end">
-                <MoveButtons ids={ids} index={index} onMove={(next) => run(() => api(`/${kind}/${id}/order`, 'PUT', { ids: next }))} />
-                <button type="button" onClick={() => run(() => api(`${itemPath}/${item.id}`, 'DELETE'))}>
-                  Remove
-                </button>
-              </span>
-            )}
+            <span className="row end">
+              <MoveButtons ids={ids} index={index} onMove={(next) => run(() => api(`/${kind}/${id}/order`, 'PUT', { ids: next }))} />
+              <button type="button" onClick={() => run(() => api(`${itemPath}/${item.id}`, 'DELETE'))}>
+                Remove
+              </button>
+            </span>
           </li>
         ))}
       </ul>
       {data.items.length === 0 && <p className="muted">Nothing added yet.</p>}
-      {canEdit && (
-        <>
-          {isSuite && <AddPicker label="Add a test plan" options={unused(plans, 'plan')} onAdd={(ref) => add('plan', ref)} />}
-          <AddPicker label="Add a suite" options={unused(suites, 'suite')} onAdd={(ref) => add('suite', ref)} />
-        </>
-      )}
+        {isSuite && <AddPicker label="Add a test plan" options={unused(plans, 'plan')} onAdd={(ref) => add('plan', ref)} />}
+        <AddPicker label="Add a suite" options={unused(suites, 'suite')} onAdd={(ref) => add('suite', ref)} />
       {data.versions && (
         <>
           <h2>Published versions</h2>
-          {canEdit && (
-            <form
-              className="row"
-              onSubmit={async (e) => {
-                const form = e.currentTarget;
-                const values = formValues(e);
-                if (await run(() => api(`/suites/${id}/versions`, 'POST', values))) form.reset();
-              }}
-            >
-              <input name="note" aria-label="What changed" placeholder="What changed" />
-              <button type="submit">Publish new version</button>
-            </form>
-          )}
+          <form
+            className="row"
+            onSubmit={async (e) => {
+              const form = e.currentTarget;
+              const values = formValues(e);
+              if (await run(() => api(`/suites/${id}/versions`, 'POST', values))) form.reset();
+            }}
+          >
+            <input name="note" aria-label="What changed" placeholder="What changed" />
+            <button type="submit">Publish new version</button>
+          </form>
           {data.versions.map((v) => (
             <VersionRow key={v.version} suiteId={id} version={v} />
           ))}

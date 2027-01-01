@@ -28,7 +28,7 @@ Run `npm run dev:server` and `npm run dev:web`, then open http://localhost:5173.
 
 Run `npm run build` and `npm start`, then open http://localhost:3000.
 
-The first visit asks you to create an administrator account. The server only listens on this machine unless you set `HOST`.
+The first visit asks you to create an account. Every signed-in user can do everything for now. The server only listens on this machine unless you set `HOST`.
 
 ## Test
 

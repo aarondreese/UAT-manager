@@ -1,11 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { allow } from '../auth.js';
+import { signedIn } from '../auth.js';
 import { found, HttpError, transaction } from '../db.js';
 import { idParams, name, object, orderBody, text } from '../schemas.js';
-
-export const read = allow();
-export const write = allow('admin', 'author');
 
 type Table = 'test_plans' | 'suites' | 'programmes';
 interface Details {
@@ -17,12 +14,12 @@ interface Details {
 export function namedResource(app: FastifyInstance, db: pg.Pool, path: string, table: Table) {
   const body = object({ name, description: text }, ['name']);
 
-  app.get(`/api/${path}`, { preHandler: read }, async () => {
+  app.get(`/api/${path}`, { preHandler: signedIn }, async () => {
     const { rows } = await db.query(`SELECT id, name, description FROM ${table} ORDER BY lower(name), id`);
     return rows;
   });
 
-  app.post<{ Body: Details }>(`/api/${path}`, { preHandler: write, schema: { body } }, async (request) => {
+  app.post<{ Body: Details }>(`/api/${path}`, { preHandler: signedIn, schema: { body } }, async (request) => {
     const { rows } = await db.query(`INSERT INTO ${table} (name, description) VALUES ($1, $2) RETURNING id`, [
       request.body.name,
       request.body.description ?? '',
@@ -32,7 +29,7 @@ export function namedResource(app: FastifyInstance, db: pg.Pool, path: string, t
 
   app.patch<{ Params: { id: number }; Body: Details }>(
     `/api/${path}/:id`,
-    { preHandler: write, schema: { params: idParams, body } },
+    { preHandler: signedIn, schema: { params: idParams, body } },
     async (request) => {
       const { rows } = await db.query(
         `UPDATE ${table} SET name = $2, description = coalesce($3, description), updated_at = now()
@@ -45,7 +42,7 @@ export function namedResource(app: FastifyInstance, db: pg.Pool, path: string, t
 
   app.delete<{ Params: { id: number } }>(
     `/api/${path}/:id`,
-    { preHandler: write, schema: { params: idParams } },
+    { preHandler: signedIn, schema: { params: idParams } },
     async (request) => {
       const { rows } = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING id`, [request.params.id]);
       return found(rows[0]);
@@ -63,7 +60,7 @@ export function orderRoute(
 ) {
   app.put<{ Params: { id: number }; Body: { ids: number[] } }>(
     url,
-    { preHandler: write, schema: { params: idParams, body: orderBody } },
+    { preHandler: signedIn, schema: { params: idParams, body: orderBody } },
     async (request) => {
       const { ids } = request.body;
       await transaction(db, async (client) => {

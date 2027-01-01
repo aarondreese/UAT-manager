@@ -4,13 +4,10 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { HttpError } from './db.js';
 
-export type Role = 'admin' | 'author' | 'tester';
-
 export interface User {
   id: number;
   username: string;
   displayName: string;
-  role: Role;
 }
 
 declare module 'fastify' {
@@ -65,7 +62,7 @@ export async function currentUser(db: pg.Pool, request: FastifyRequest): Promise
   const token = request.cookies[COOKIE];
   if (!token) return null;
   const { rows } = await db.query<User>(
-    `SELECT u.id, u.username, u.display_name AS "displayName", u.role
+    `SELECT u.id, u.username, u.display_name AS "displayName"
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active`,
     [hashToken(token)],
@@ -73,12 +70,7 @@ export async function currentUser(db: pg.Pool, request: FastifyRequest): Promise
   return rows[0] ?? null;
 }
 
-/** Route guard. With no roles listed, any signed-in user is allowed. */
-export function allow(...roles: Role[]) {
-  return async (request: FastifyRequest) => {
-    if (!request.user) throw new HttpError(401, 'Please sign in');
-    if (roles.length && !roles.includes(request.user.role)) {
-      throw new HttpError(403, 'Your role does not allow this');
-    }
-  };
+/** Route guard. Any signed-in user is allowed. */
+export async function signedIn(request: FastifyRequest) {
+  if (!request.user) throw new HttpError(401, 'Please sign in');
 }
